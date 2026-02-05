@@ -1,4 +1,4 @@
-# GPR Viewer Application (v00readerV3.py)
+# GPR Viewer Application (v00readerV2.py)
 @Mrinal Kanti Layek @layek.mk@gmail.com
 ## Summary of Fixes and Enhancements
 
@@ -254,7 +254,95 @@ v00readerV2.py
     │   ├── _apply_svd_declutter()
     │   ├── rnmf_declutter_dialog()
     │   └── _apply_rnmf_declutter()
+    ├── GPS Location Search [NEW]
+    │   ├── gps_location_search_dialog()
+    │   ├── _search_profiles_by_gps()
+    │   ├── _load_geo_file_for_search()
+    │   └── _haversine_distance()
     └── deconvolution_dialog() [FIXED defaults]
+```
+
+---
+
+---
+
+## 6. Plot All Profiles in Folders
+
+### Description
+Plot all GPR profiles from multiple folders on a single interactive map with Google Earth satellite imagery.
+
+### New GUI Button
+- **Plot All Profiles** (purple button, row 1 column 16)
+
+### Features
+
+1. **Multi-Folder Support**
+   - Select 1 main folder (required)
+   - Add up to 3 additional folders (optional)
+   - Each folder's profiles plotted in different color
+
+2. **Color Customization**
+   - Default colors: yellow, cyan, magenta, lime
+   - Choose from: yellow, cyan, magenta, lime, red, blue, orange, white, green
+
+3. **Marker Point**
+   - Input Lat/Lon coordinates
+   - Adds a star marker on the map
+   - Custom label support
+
+4. **Options**
+   - Include/exclude subfolders
+   - Show/hide profile labels
+   - Adjustable line weight (1-10)
+
+5. **Interactive Map**
+   - Opens in web browser
+   - ESRI World Imagery (satellite) basemap
+   - Zoom, pan, hover for profile names
+   - Auto-generated legend
+
+### Dialog Layout
+```
+┌─────────────────────────────────────────────────────┐
+│     Plot All GPR Profiles on Map                     │
+├─────────────────────────────────────────────────────┤
+│ Data Folders (up to 4)                               │
+│ ┌─────────────────────────────────────────────────┐ │
+│ │ Main Folder: [______________] [Browse] Color:[▼]│ │
+│ │ Folder 2:    [______________] [Browse] Color:[▼]│ │
+│ │ Folder 3:    [______________] [Browse] Color:[▼]│ │
+│ │ Folder 4:    [______________] [Browse] Color:[▼]│ │
+│ └─────────────────────────────────────────────────┘ │
+│                                                      │
+│ Optional: Add Marker Point                           │
+│ ┌─────────────────────────────────────────────────┐ │
+│ │ Latitude: [_______] Longitude: [_______]        │ │
+│ │ Label: [Target___]                              │ │
+│ └─────────────────────────────────────────────────┘ │
+│                                                      │
+│ Options                                              │
+│ [✓] Include subfolders  [ ] Show profile labels     │
+│ Line weight: [3]                                     │
+│                                                      │
+│ [████████████████] 100%                              │
+│ Map opened in browser                                │
+│                                                      │
+│        [Plot Map]  [Close]                           │
+└─────────────────────────────────────────────────────┘
+```
+
+### Output
+- Interactive HTML map opens in default browser
+- Legend shows folder colors
+- Hover over profiles to see names
+- Marker point with star icon
+
+### Example Use Case
+```
+Main Folder (yellow):  z:\Survey_2024\Area_North
+Folder 2 (cyan):       z:\Survey_2024\Area_South
+Folder 3 (magenta):    z:\Survey_2025\Area_North
+Marker: 37.5665, 126.9780 "Investigation Site"
 ```
 
 ---
@@ -267,6 +355,105 @@ v00readerV2.py
 | 2026-01-29 | Fixed pyhht/scipy compatibility issue |
 | 2026-01-29 | Fixed predictive deconvolution (amplitude preservation) |
 | 2026-01-29 | Enhanced wiggle plot (RADAN7-style features) |
+| 2026-01-29 | Added GPS Location Search function |
+| 2026-01-29 | Added Plot All Profiles in Folders feature |
+
+---
+
+## 5. GPS Location Search Function
+
+### Description
+Search GPR profiles by GPS coordinates within a data folder. Useful for finding which GPR line passes through a specific location.
+
+### New GUI Button
+- **GPS Search** (purple button, column 16) - Opens the GPS location search dialog
+
+### Features
+
+1. **Folder Selection**: Browse to any GPR data folder
+2. **Coordinate Input**: Enter target Latitude/Longitude (WGS84)
+3. **Search Radius**: Configurable radius in meters (default: 50m)
+4. **Subfolder Search**: Option to include subfolders recursively
+5. **Real-time Results**: Shows progress and findings as it searches
+6. **Distance Calculation**: Uses Haversine formula for accurate geodetic distance
+
+### Supported Files
+- **GPR data**: `.v00`, `.V00`, `.d00`, `.D00`, `.dt`, `.DT`
+- **GPS data** (priority order):
+  - `.gec`, `.GEC` - GSSI GPS format (preferred)
+  - `.geox`, `.GEOX` - GSSI local coordinates with GPS
+  - `.geo`, `.GEO` - Generic geo format
+  - `.gps`, `.GPS` - GPS log format
+  - `.gpx`, `.GPX` - GPX XML format
+  - `.csv`, `.CSV` - CSV with Lat/Lon columns
+
+### Output Information
+For each profile found:
+- Latitude/Longitude range covered by the profile
+- Distance from target coordinates to closest point on profile
+- Match indication if within search radius
+
+### Usage
+1. Click **GPS Search** button
+2. Browse to data folder (e.g., `z:\DATA1\GPRDATA\25_gprdata\03.GPR 현장자료\도로부\250515EMpro`)
+3. Enter target Latitude and Longitude
+4. Set search radius (default 50m)
+5. Check "Include subfolders" if needed
+6. Click **Search**
+
+### Technical Details
+
+#### Haversine Distance Formula
+```python
+R = 6371000  # Earth radius in meters
+a = sin²(Δlat/2) + cos(lat1) × cos(lat2) × sin²(Δlon/2)
+c = 2 × atan2(√a, √(1-a))
+distance = R × c
+```
+
+#### Functions Added
+| Function | Description |
+|----------|-------------|
+| `gps_location_search_dialog()` | Main dialog with inputs and results display |
+| `_search_profiles_by_gps()` | Fast search using scandir + vectorized operations |
+| `_fast_load_gps_coords()` | Optimized GPS file loader (all formats) |
+| `_fast_min_distance()` | Vectorized Haversine distance calculation |
+
+#### Performance Optimizations
+- Uses `os.scandir()` for fast directory traversal
+- Builds file index first, then processes
+- Vectorized NumPy operations for distance calculation
+- Reads files in bulk (not line-by-line)
+- Only reports files with matching .v00/.d00/.dt data
+
+### Example Output
+```
+Searching for profiles near:
+  Latitude:  37.123456
+  Longitude: 127.654321
+  Radius:    50.0 m
+------------------------------------------------------------
+
+Found 15 GPR data file(s) to check...
+
+  LA050001:
+    Lat range: 37.120000 to 37.125000
+    Lon range: 127.650000 to 127.660000
+    Closest point: 23.5 m
+    *** MATCH! Within 50m radius ***
+
+  LA050002:
+    Lat range: 37.130000 to 37.135000
+    Lon range: 127.670000 to 127.680000
+    Closest point: 1523.2 m
+
+============================================================
+FOUND 1 MATCHING PROFILE(S):
+
+  >> z:\DATA1\GPRDATA\...\LA050001.V00
+     Distance: 23.5 m
+     Lat: 37.123456, Lon: 127.654321
+```
 
 ---
 
@@ -275,4 +462,3 @@ v00readerV2.py
 1. Ge et al. 2024, IEEE TGRS - "Wavelet-GAN: A GPR Noise and Clutter Removal Method Based on Small Real Datasets"
 2. GSSI RADAN 7 User Manual
 3. Yilmaz, O. (2001). Seismic Data Analysis (for deconvolution theory)
-
